@@ -4,7 +4,7 @@ from asgiref.sync import sync_to_async
 
 logger = logging.getLogger(__name__)
 
-# Create Async Socket.IO Server with ASGI support
+
 sio = socketio.AsyncServer(
     async_mode='asgi',
     cors_allowed_origins='*',
@@ -25,8 +25,10 @@ def _save_message_to_db(company_id, sender_name, sender_role, message, is_admin)
 
     msg = SupportMessage.objects.create(
         company=company,
-        sender_name=sender_name or ('Super Admin' if is_admin else 'Company User'),
-        sender_role=sender_role or ('super_admin' if is_admin else 'company_admin'),
+        sender_name=sender_name or (
+            'Super Admin' if is_admin else 'Company User'),
+        sender_role=sender_role or (
+            'super_admin' if is_admin else 'company_admin'),
         message=message,
         is_admin=is_admin,
         is_read=False,
@@ -87,7 +89,8 @@ async def join_admin_hub(sid, data=None):
     Alias for join_admin
     """
     await sio.enter_room(sid, "admin_support")
-    logger.info(f"[Socket.IO] Admin sid {sid} joined admin_support room via join_admin_hub")
+    logger.info(
+        f"[Socket.IO] Admin sid {sid} joined admin_support room via join_admin_hub")
     await sio.emit('joined_room', {'room': 'admin_support', 'status': 'connected'}, to=sid)
 
 
@@ -106,7 +109,6 @@ async def send_message(sid, data):
     if not message:
         return {'status': 'error', 'message': 'Message cannot be empty'}
 
-    # Save to persistent database
     saved_msg = await _save_message_to_db(
         company_id=company_id,
         sender_name=sender_name,
@@ -115,7 +117,6 @@ async def send_message(sid, data):
         is_admin=is_admin
     )
 
-    # 1. Broadcast to company room
     if company_id:
         await sio.emit('new_message', saved_msg, room=f"company_{company_id}")
 
@@ -157,8 +158,10 @@ def broadcast_sync_message(event_name, data):
     Sync bridge for Django REST framework views to broadcast socket events
     """
     import asyncio
+
     async def _emit():
-        company_id = (data.get('company_id') or data.get('company')) if isinstance(data, dict) else None
+        company_id = (data.get('company_id') or data.get(
+            'company')) if isinstance(data, dict) else None
         if company_id:
             await sio.emit(event_name, data, room=f"company_{company_id}")
         await sio.emit(event_name, data, room="admin_support")
