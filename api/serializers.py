@@ -187,5 +187,5 @@ class SupportMessageSerializer(serializers.ModelSerializer):
             url = obj.attachment.url
             if url.startswith('http://') or url.startswith('https://'):
                 return url
-            return f"http://194.164.72.181.nip.io:6500{url}" if url.startswith('/') else f"http://194.164.72.181.nip.io:6500/{url}"
+            return f"https://api.zigga.io{url}" if url.startswith('/') else f"https://api.zigga.io/{url}"
         return None
